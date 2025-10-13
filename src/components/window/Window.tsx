@@ -1,4 +1,4 @@
-import { defineComponent, onBeforeUnmount, onMounted, reactive, ref, withModifiers } from 'vue';
+import { defineComponent, onBeforeUnmount, onMounted, reactive, ref, withModifiers, watch } from 'vue';
 
 const Window = defineComponent({
     name: 'Window',
@@ -12,8 +12,9 @@ const Window = defineComponent({
         minHeight: { type: Number, default: 120 },
         resizable: { type: Boolean, default: true },
         contentClass: { type: String, default: '' },
+        minimized: { type: Boolean, default: false },
     },
-    emits: ['close', 'minimize', 'maximize'],
+    emits: ['close', 'minimize', 'maximize', 'updateBounds'],
     setup(props, { slots, emit }) {
         /** state */
         const pos = reactive({ x: props.initialX, y: props.initialY });
@@ -21,6 +22,8 @@ const Window = defineComponent({
         const height = ref(props.initialHeight);
         const dragging = ref(false);
         const resizing = ref(false);
+        const isMaximized = ref(false);
+        const prev = reactive({ x: props.initialX, y: props.initialY, w: props.initialWidth, h: props.initialHeight });
         const start = reactive({ x: 0, y: 0, w: 0, h: 0 });
         const z = ref(10);
         const win = ref<HTMLElement | null>(null);
@@ -49,6 +52,8 @@ const Window = defineComponent({
         function onPointerUp() {
             dragging.value = false;
             resizing.value = false;
+            // 指针交互结束后，通知外部当前窗口位置与尺寸，用于记忆
+            emit('updateBounds', { x: pos.x, y: pos.y, w: width.value, h: height.value });
         }
 
         function startResize(e: PointerEvent) {
@@ -68,22 +73,117 @@ const Window = defineComponent({
             emit('minimize');
         }
         function toggleMax() {
-            if (width.value < window.innerWidth - 20) {
+            if (!isMaximized.value) {
+                // 记录当前窗口位置与尺寸，便于还原
+                prev.x = pos.x;
+                prev.y = pos.y;
+                prev.w = width.value;
+                prev.h = height.value;
+
+                // 最大化到视口（留出边距）
                 pos.x = 10;
                 pos.y = 10;
                 width.value = window.innerWidth - 20;
                 height.value = window.innerHeight - 20;
+                isMaximized.value = true;
             } else {
-                width.value = props.initialWidth;
-                height.value = props.initialHeight;
-                pos.x = props.initialX;
-                pos.y = props.initialY;
+                // 还原到最大化前的状态
+                pos.x = prev.x;
+                pos.y = prev.y;
+                width.value = prev.w;
+                height.value = prev.h;
+                isMaximized.value = false;
             }
             emit('maximize');
         }
         function bringToFront() {
             z.value = Date.now() % 100000;
         }
+
+        function findDockTarget() {
+            const selector = `[data-app="${props.title}"] img`;
+            return document.querySelector(selector) as HTMLElement | null;
+        }
+
+        async function animateToDock() {
+            if (!win.value) return;
+            const dockEl = findDockTarget();
+            if (!dockEl) {
+                // 没有找到 Dock 图标，直接隐藏
+                (win.value as HTMLElement).style.visibility = 'hidden';
+                (win.value as HTMLElement).style.pointerEvents = 'none';
+                return;
+            }
+            const rectFrom = win.value.getBoundingClientRect();
+            const rectTo = dockEl.getBoundingClientRect();
+            const dx = rectTo.left + rectTo.width / 2 - (rectFrom.left + rectFrom.width / 2);
+            const dy = rectTo.top + rectTo.height / 2 - (rectFrom.top + rectFrom.height / 2);
+            const scale = Math.max(0.1, Math.min(rectTo.width / rectFrom.width, rectTo.height / rectFrom.height));
+
+            const anim = (win.value as HTMLElement).animate(
+                [
+                    { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+                    {
+                        transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+                        opacity: 0.6,
+                        offset: 0.6,
+                        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+                    },
+                    { transform: `translate(${dx}px, ${dy}px) scale(${scale * 0.6})`, opacity: 0 },
+                ],
+                { duration: 350, fill: 'forwards' },
+            );
+            await anim.finished.catch(() => {});
+            (win.value as HTMLElement).style.visibility = 'hidden';
+            (win.value as HTMLElement).style.pointerEvents = 'none';
+            (win.value as HTMLElement).style.transform = '';
+        }
+
+        async function animateFromDock() {
+            if (!win.value) return;
+            const dockEl = findDockTarget();
+            if (!dockEl) {
+                (win.value as HTMLElement).style.visibility = 'visible';
+                (win.value as HTMLElement).style.pointerEvents = 'auto';
+                return;
+            }
+            const rectFrom = win.value.getBoundingClientRect();
+            const rectTo = dockEl.getBoundingClientRect();
+            const dx = rectTo.left + rectTo.width / 2 - (rectFrom.left + rectFrom.width / 2);
+            const dy = rectTo.top + rectTo.height / 2 - (rectFrom.top + rectFrom.height / 2);
+            const scale = Math.max(0.1, Math.min(rectTo.width / rectFrom.width, rectTo.height / rectFrom.height));
+
+            // 初始隐藏状态下，先设置可见，再从 dock 缩放到原位
+            (win.value as HTMLElement).style.visibility = 'visible';
+            (win.value as HTMLElement).style.pointerEvents = 'auto';
+            (win.value as HTMLElement).style.opacity = '1';
+            const anim = (win.value as HTMLElement).animate(
+                [
+                    { transform: `translate(${dx}px, ${dy}px) scale(${scale * 0.6})`, opacity: 0 },
+                    {
+                        transform: `translate(${dx}px, ${dy}px) scale(${scale})`,
+                        opacity: 0.6,
+                        offset: 0.4,
+                        easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+                    },
+                    { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+                ],
+                { duration: 350, fill: 'forwards' },
+            );
+            await anim.finished.catch(() => {});
+            (win.value as HTMLElement).style.transform = '';
+        }
+
+        /** watch minimized to trigger genie-like animation */
+        watch(
+            () => props.minimized,
+            async (val, oldVal) => {
+                if (val === oldVal) return;
+                if (val) await animateToDock();
+                else await animateFromDock();
+            },
+            { immediate: false },
+        );
 
         onMounted(() => {
             window.addEventListener('pointermove', onPointerMove);

@@ -1,4 +1,4 @@
-import { defineComponent, ref } from 'vue';
+import { defineComponent } from 'vue';
 import ToolTip from '../toolTip/ToolTip.tsx';
 import type { AppCfg } from '../../system/type.ts';
 
@@ -6,36 +6,35 @@ export type DockItemEmit = {
     click: () => void;
 };
 
-const DockItem = defineComponent<Omit<AppCfg, 'main'>, DockItemEmit>(
-    (props) => {
-        const scale = ref(1);
-
-        function onHover(e: MouseEvent) {
-            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            const center = rect.left + rect.width / 2;
-            const dist = Math.abs(e.clientX - center);
-            scale.value = 1.4 - Math.min(dist / 100, 0.4);
-        }
-
-        function resetScale() {
-            scale.value = 1;
+const DockItem = defineComponent<Omit<AppCfg, 'main'> & { scale?: number; running?: boolean }, DockItemEmit>(
+    (props, { emit }) => {
+        function onClick() {
+            emit('click');
         }
 
         return () => (
             <ToolTip title={props.name}>
                 <span
-                    class="flex flex-col items-center transition-transform duration-100 group origin-bottom"
-                    onMousemove={onHover}
-                    onMouseleave={resetScale}
-                    style={{ transform: `scale( ${scale.value} )` }}
+                    class="relative flex items-end justify-center h-full w-12"
+                    onClick={onClick}
+                    data-app={props.name}
                 >
-                    <img src={props.icon} alt="icon" class="w-10 h-10" />
+                    <img
+                        src={props.icon}
+                        alt="icon"
+                        class="block w-10 h-10 transition-transform duration-100 origin-bottom"
+                        style={{ transform: `scale(${props.scale ?? 1})` }}
+                    />
+                    {props.running ? (
+                        <span class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1.5 w-1.5 h-1.5 rounded-full bg-white/80"></span>
+                    ) : null}
                 </span>
             </ToolTip>
         );
     },
     {
-        props: ['icon', 'name'],
+        props: ['icon', 'name', 'scale', 'running'],
+        emits: ['click'],
     },
 );
 
