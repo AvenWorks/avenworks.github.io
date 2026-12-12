@@ -1,5 +1,9 @@
-import { createApp } from 'vue'
-import './style.css'
-import {App} from "./App.tsx";
+import { createApp } from 'vue';
+import './style.css';
+import Home from './Home.vue';
 
-createApp(App).mount('#app')
+if (new URLSearchParams(location.search).has('desktop')) {
+    import('./App.tsx').then(({ App }) => createApp(App).mount('#app'));
+} else {
+    createApp(Home).mount('#app');
+}

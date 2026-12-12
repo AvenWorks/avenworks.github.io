@@ -19,6 +19,7 @@ export function App() {
     return (
         <div class="bg-[url(/wallpaper/bg.png)] bg-no-repeat bg-cover h-full relative">
             <Dock />
+            <a class="absolute top-4 left-4 bg-white px-3 py-1 rounded" href="/">← Aven Works</a>
             {map(runApp, (app) => (
                 <Window title={app.name} onClose={() => closeApp(app.runId)}>{h(appMap[app.name]['main'])}</Window>
             ))}

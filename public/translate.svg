@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2684FF"/><stop offset="1" stop-color="#0043CE"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="20" flood-color="#001D6C" flood-opacity=".22"/></filter>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="198" fill="url(#blue)"/>
+  <rect x="66" y="66" width="892" height="892" rx="196" fill="none" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="4"/>
+  <g filter="url(#shadow)">
+    <path d="M458 406H746Q810 406 810 470V700Q810 764 746 764H677L597 834V764H458Q394 764 394 700V470Q394 406 458 406Z" fill="#CBE6FF"/>
+    <path d="M267 238H526Q590 238 590 302V532Q590 596 526 596H373L291 666V596H267Q203 596 203 532V302Q203 238 267 238Z" fill="#FFFFFF"/>
+  </g>
+  <text x="397" y="490" text-anchor="middle" font-family="PingFang SC, Heiti SC, sans-serif" font-size="218" font-weight="600" fill="#0F62FE">文</text>
+  <path d="M626 510H663L749 710H702L684 664H602L584 710H540ZM617 626H670L644 557Z" fill="#0043CE"/>
+</svg>
