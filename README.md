@@ -11,7 +11,7 @@ vite+vue+vueJsx+tailwindcss
 ### 克隆项目
 
 ```shell
-git clone git@github.com:dongxingwangna/dongxingwangna.github.io.git
+git clone git@github.com:AvenWorks/avenworks.github.io.git
 ```
 
 ### 安装依赖
